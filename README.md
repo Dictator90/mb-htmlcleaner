@@ -1,4 +1,4 @@
-# MB HTML Cleaner
+# PHP HTML Cleaner
 
 [Русская документация](README.ru.md)
 
@@ -25,15 +25,15 @@ $result = $cleaner->clean('<p><b>Hello</b> <i>world</i>!</p>');
 
 ### stripEmptyTag()
 
-Remove empty elements (with no text content or only whitespace) matching the given tag names.
+RemoveTransformer empty elements (with no text content or only whitespace) matching the given tag names.
 
 ```php
-// Remove empty p tags
+// RemoveTransformer empty p tags
 $result = $cleaner
     ->stripEmptyTag('p')
     ->clean($html);
 
-// Remove all empty elements
+// RemoveTransformer all empty elements
 $result = $cleaner
     ->stripEmptyTag(null)
     ->clean($html);
@@ -47,13 +47,13 @@ Transform elements selected by the provided selectors using a TransformerInterfa
 
 ```php
 use MB\Support\HtmlCleaner\Selector\SelectorFacade;
-use MB\Support\HtmlCleaner\Transformer\Replace;
+use MB\Support\HtmlCleaner\Transformer\ReplaceTransformer;
 
 // Basic tag selection
 $result = $cleaner
     ->transform(
         SelectorFacade::tag('span'),
-        Replace::tag('b')
+        ReplaceTransformer::tag('b')
     )
     ->clean($html);
 
@@ -61,7 +61,7 @@ $result = $cleaner
 $result = $cleaner
     ->transform(
         'div.container > p',
-        Replace::tag('div')
+        ReplaceTransformer::tag('div')
     )
     ->clean($html);
 
@@ -69,7 +69,7 @@ $result = $cleaner
 $result = $cleaner
     ->transform(
         'strong, span.bold',
-        Replace::tag('b')
+        ReplaceTransformer::tag('b')
     )
     ->clean($html);
 
@@ -87,14 +87,14 @@ $result = $cleaner
 $result = $cleaner
     ->transform(
         'div:has(p)',
-        Replace::tag('section')
+        ReplaceTransformer::tag('section')
     )
     ->clean($html);
 
 $result = $cleaner
     ->transform(
         'span:has-text("Hello")',
-        Replace::tag('b')
+        ReplaceTransformer::tag('b')
     )
     ->clean($html);
 
@@ -102,7 +102,7 @@ $result = $cleaner
 $result = $cleaner
     ->transform(
         'div.highlight[data-type="article"]',
-        Replace::tag('article')
+        ReplaceTransformer::tag('article')
     )
     ->clean($html);
 ```
@@ -118,7 +118,7 @@ $result = $cleaner
     ->transformAnd([
         SelectorFacade::tag('span'),
         SelectorFacade::style('font-weight', 'bold')
-    ], new Replace('strong'))
+    ], new ReplaceTransformer('strong'))
     ->clean($html);
 ```
 
@@ -131,7 +131,7 @@ $result = $cleaner
     ->transformOr([
         SelectorFacade::tag('b'),
         SelectorFacade::tag('strong')
-    ], new Replace('strong'))
+    ], new ReplaceTransformer('strong'))
     ->clean($html);
 ```
 
@@ -153,10 +153,10 @@ $result = $cleaner
 
 ### drop()
 
-Remove entire elements matching the given tag names.
+RemoveTransformer entire elements matching the given tag names.
 
 ```php
-// Remove script, style, and meta tags
+// RemoveTransformer script, style, and meta tags
 $result = $cleaner
     ->drop('script', 'style', 'meta')
     ->clean($html);
@@ -164,10 +164,10 @@ $result = $cleaner
 
 ### unwrap()
 
-Unwrap elements (remove the tag but keep its children) matching the given tag names.
+UnwrapTransformer elements (remove the tag but keep its children) matching the given tag names.
 
 ```php
-// Remove html and body tags, keeping their content
+// RemoveTransformer html and body tags, keeping their content
 $result = $cleaner
     ->unwrap('span', 'font')
     ->clean($html);
@@ -175,12 +175,12 @@ $result = $cleaner
 
 ### wrap()
 
-Wrap elements matching the given tag names with a new tag.
+WrapTransformer elements matching the given tag names with a new tag.
 
 ```php
-// Wrap all span elements with a div
+// WrapTransformer all span elements with a div
 $result = $cleaner
-    ->wrap(['span'], 'div')
+    ->wrap('span', 'div')
     ->clean($html);
 ```
 
@@ -200,7 +200,7 @@ $result = $cleaner
 Strip specific inline styles from all elements.
 
 ```php
-// Remove background and margin styles
+// RemoveTransformer background and margin styles
 $result = $cleaner
     ->stripStyles('background', 'margin')
     ->clean($html);
@@ -208,10 +208,10 @@ $result = $cleaner
 
 ### stripAttributes()
 
-Remove specified attributes from all elements.
+RemoveTransformer specified attributes from all elements.
 
 ```php
-// Remove class, id, and onclick attributes
+// RemoveTransformer class, id, and onclick attributes
 $result = $cleaner
     ->stripAttributes('class', 'id', 'onclick')
     ->clean($html);
@@ -224,18 +224,24 @@ Change attribute values for specific tags.
 ```php
 // Change href attribute of all a tags to "#"
 $result = $cleaner
-    ->changeAttr(['a'], 'href', '#')
+    ->changeAttr('a', 'href', '#')
+    ->clean($html);
+
+// Or
+
+$result = $cleaner
+    ->changeAttr('a', ['href' => '#', 'target' => '_blank'])
     ->clean($html);
 ```
 
 ### replaceTag()
 
-Replace one tag with another, copying all attributes and styles.
+ReplaceTransformer one tag with another, copying all attributes and styles.
 
 ```php
-// Replace span tags with div tags
+// ReplaceTransformer span tags with div tags
 $result = $cleaner
-    ->replaceTag(['span'], 'div')
+    ->replaceTag('span', 'div')
     ->clean($html);
 ```
 
@@ -301,7 +307,7 @@ $html = '<span style="font-weight:bold">Hello</span><p>World</p>';
 $result = $cleaner
     ->transform(
         SelectorFacade::style('font-weight', 'bold'),
-        Replace::tag('b'),
+        ReplaceTransformer::tag('b'),
         10
     )
     ->stripStyles('font-weight')

@@ -1,26 +1,27 @@
 <?php
 namespace MB\Support\HtmlCleaner;
 
+use Closure;
 use MB\Support\{HtmlCleaner\Contracts\EngineInterface,
-    HtmlCleaner\Contracts\SelectorInterface,
     HtmlCleaner\Contracts\OutputMode,
+    HtmlCleaner\Contracts\SelectorInterface,
     HtmlCleaner\Contracts\TransformerInterface,
     HtmlCleaner\Engine\DOMDocumentEngine,
     HtmlCleaner\Rule\Rule,
     HtmlCleaner\Selector\AndSelector,
-    HtmlCleaner\Selector\OrSelector,
     HtmlCleaner\Selector\SelectorFacade,
-    HtmlCleaner\Selector\TextSelector,
-    HtmlCleaner\Transformer\AllowStyles,
-    HtmlCleaner\Transformer\ChangeAttribute,
-    HtmlCleaner\Transformer\NormalizeWhitespace,
-    HtmlCleaner\Transformer\OnlyText,
-    HtmlCleaner\Transformer\Remove,
-    HtmlCleaner\Transformer\Replace,
-    HtmlCleaner\Transformer\StripAttributes,
-    HtmlCleaner\Transformer\StripStyles,
-    HtmlCleaner\Transformer\Unwrap,
-    HtmlCleaner\Transformer\Wrap};
+    HtmlCleaner\Transformer\AllowStylesTransformer,
+    HtmlCleaner\Transformer\BatchTransformer,
+    HtmlCleaner\Transformer\ChangeAttributeTransformer,
+    HtmlCleaner\Transformer\ChangeAttributeListTransformer,
+    HtmlCleaner\Transformer\NormalizeWhitespaceTransformer,
+    HtmlCleaner\Transformer\OnlyTextTransformer,
+    HtmlCleaner\Transformer\RemoveTransformer,
+    HtmlCleaner\Transformer\ReplaceTransformer,
+    HtmlCleaner\Transformer\StripAttributesTransformer,
+    HtmlCleaner\Transformer\StripStylesTransformer,
+    HtmlCleaner\Transformer\UnwrapTransformer,
+    HtmlCleaner\Transformer\WrapTransformer};
 
 /**
  * Class HtmlCleaner
@@ -48,9 +49,9 @@ final class HtmlCleaner
 {
     private EngineInterface $engine;
 
-    public static function make(?EngineInterface $engine = null): self
+    public static function make(?EngineInterface $engine = null, $encoding = 'utf-8'): self
     {
-        return new self($engine);
+        return new self($engine, $encoding);
     }
 
     /**
@@ -58,27 +59,29 @@ final class HtmlCleaner
      *
      * @param EngineInterface|null $engine The engine used for HTML manipulation. Uses DOMDocumentEngine by default.
      */
-    public function __construct(?EngineInterface $engine = null)
+    public function __construct(?EngineInterface $engine = null, $encoding = 'utf-8')
     {
-        $this->engine = $engine ?: new DOMDocumentEngine();
+        $this->engine = $engine ?: new DOMDocumentEngine($encoding);
     }
 
     /**
      * Transform elements selected by the provided selectors using a TransformerInterface.
      *
-     * @param SelectorInterface[]|SelectorInterface $selectors One or more selectors to match elements.
-     * @param Replace $replace Transformer defining how to replace matched elements.
+     * @param SelectorInterface[] | SelectorInterface $selectors One or more selectors to match elements.
+     * @param TransformerInterface | Closure | array<TransformerInterface|Closure> $transformer Transformer defining how to replace matched elements.
      * @param int $priority Rule priority.
      * @return $this
      */
-    public function transform(string|array|SelectorInterface $selectors, TransformerInterface|\Closure $transformer, $priority = 0): self
+    public function transform(string|array|SelectorInterface $selectors, TransformerInterface|Closure|array $transformer, int $priority = 0): self
     {
         if (!is_array($selectors)) {
             $selectors = [$selectors];
         }
 
         foreach ((array)$selectors as $selector) {
-            $this->engine->rule(Rule::when($this->normalizeSelector($selector))->transform($transformer, $priority));
+            $this->engine->rule(
+                Rule::when($this->normalizeSelector($selector))
+                    ->transform(is_array($transformer) ? new BatchTransformer($transformer) : $transformer, $priority));
         }
 
         return $this;
@@ -87,20 +90,30 @@ final class HtmlCleaner
     /**
      * @param SelectorInterface[] $selectors
      */
-    public function transformAnd(array $selectors, TransformerInterface|\Closure $replace, $priority = 0): self
+    public function transformAnd(array $selectors, TransformerInterface|Closure|array $transformer, int $priority = 0): self
     {
         $selectors = array_map(fn($selector) => $this->normalizeSelector($selector), $selectors);
-        $this->engine->rule(Rule::when(AndSelector::make(...$selectors))->transform($replace, $priority));
+        $this->engine->rule(
+            Rule::when(AndSelector::make(...$selectors))
+                ->transform(is_array($transformer) ? new BatchTransformer($transformer) : $transformer, $priority)
+        );
         return $this;
     }
 
     /**
      * @param SelectorInterface[]|string[] $selectors
      */
-    public function transformOr(array $selectors, TransformerInterface|\Closure $replace, $priority = 0): self
+    public function transformOr(
+        array $selectors,
+        TransformerInterface|Closure|array $transformer,
+        int $priority = 0
+    ): self
     {
         $selectors = array_map(fn($selector) => $this->normalizeSelector($selector), $selectors);
-        $this->engine->rule(Rule::when(SelectorFacade::or(...$selectors))->transform($replace, $priority));
+        $this->engine->rule(
+            Rule::when(SelectorFacade::or(...$selectors))
+                ->transform(is_array($transformer) ? new BatchTransformer($transformer) : $transformer, $priority)
+        );
         return $this;
     }
 
@@ -113,42 +126,42 @@ final class HtmlCleaner
     public function onlyText(...$tags): self
     {
         if ($tags[0] === null) {
-            $this->transform(SelectorFacade::any(), new OnlyText(), 999);
+            $this->transform(SelectorFacade::any(), new OnlyTextTransformer(), 999);
         } else {
-            $this->transformOr($tags, new OnlyText(), 999);
+            $this->transformOr($tags, new OnlyTextTransformer(), 999);
         }
 
         return $this;
     }
 
     /**
-     * Remove entire elements matching the given tag names.
+     * RemoveTransformer entire elements matching the given tag names.
      *
      * @param string ...$tags Tag names to remove from HTML.
      * @return $this
      */
     public function drop(...$tags): self
     {
-        $this->transformOr($tags, new Replace(null), 100);
+        $this->transformOr($tags, new ReplaceTransformer(null), 100);
 
         return $this;
     }
 
     /**
-     * Unwrap elements (remove the tag but keep its children) matching the given tag names.
+     * UnwrapTransformer elements (remove the tag but keep its children) matching the given tag names.
      *
      * @param string ...$tags Tag names to unwrap.
      * @return $this
      */
     public function unwrap(...$tags): self
     {
-        $this->transformOr($tags, new Unwrap(), -100);
+        $this->transformOr($tags, new UnwrapTransformer(), -100);
         return $this;
     }
 
-    public function wrap(array $tags, string $newTag): self
+    public function wrap(SelectorInterface|array|string $tags, string $newTag): self
     {
-        $this->transformOr($tags, new Wrap($newTag), 90);
+        $this->transformOr(is_array($tags) ? $tags : [$tags], new WrapTransformer($newTag), 90);
 
         return $this;
     }
@@ -161,7 +174,7 @@ final class HtmlCleaner
      */
     public function allowStyles(...$styles)
     {
-        $this->transform(SelectorFacade::any(), new AllowStyles($styles));
+        $this->transform(SelectorFacade::any(), new AllowStylesTransformer($styles));
         return $this;
     }
 
@@ -173,19 +186,19 @@ final class HtmlCleaner
      */
     public function stripStyles(...$styles)
     {
-        $this->transform(SelectorFacade::any(), new StripStyles($styles));
+        $this->transform(SelectorFacade::any(), new StripStylesTransformer($styles));
         return $this;
     }
 
     /**
-     * Remove specified attributes from all elements.
+     * RemoveTransformer specified attributes from all elements.
      *
      * @param string ...$attributes Attribute names to strip (e.g., 'class', 'id', 'onclick').
      * @return $this
      */
     public function stripAttributes(...$attributes): self
     {
-        $this->transform(SelectorFacade::any(), new StripAttributes($attributes));
+        $this->transform(SelectorFacade::any(), new StripAttributesTransformer($attributes));
         return $this;
     }
 
@@ -196,12 +209,12 @@ final class HtmlCleaner
                 SelectorFacade::any(
                     fn(\DOMNode $node) => $node instanceof \DOMElement && !trim($node->nodeValue)
                 ),
-                new Remove(),
+                new RemoveTransformer(),
                 90
             );
         } else {
             $selectors = array_map(fn($tag) => SelectorFacade::emptyTag($tag), $tags);
-            $this->transformOr($selectors, new Remove(), 90);
+            $this->transformOr($selectors, new RemoveTransformer(), 90);
         }
         return $this;
     }
@@ -212,9 +225,12 @@ final class HtmlCleaner
      * @param string|int $value
      * @return $this
      */
-    public function changeAttr(array $tags, string $attr, string|int $value): self
+    public function changeAttr(SelectorInterface|array|string $tags, string|array $attr, string|int|null $value = null): self
     {
-        $this->transform($tags, new ChangeAttribute($attr, $value));
+        $this->transformOr(
+            is_array($tags) ? $tags : [$tags],
+            is_array($attr) ? new ChangeAttributeListTransformer($attr) : new ChangeAttributeTransformer($attr, $value)
+        );
         return $this;
     }
 
@@ -224,14 +240,14 @@ final class HtmlCleaner
      * @param bool $copyAttrs
      * @return self
      */
-    public function replaceTag(array $tags, string $tag, $copyAttrs = true): self
+    public function replaceTag(SelectorInterface|array|string $tags, string $tag, $copyAttrs = true): self
     {
-        $replace = new Replace($tag);
+        $replace = new ReplaceTransformer($tag);
         if ($copyAttrs) {
             $replace->copyStyles()->copyClassList()->copyAttrs();
         }
 
-        $this->transformOr($tags, $replace, 100);
+        $this->transformOr(is_array($tags) ? $tags : [$tags], $replace, 100);
         return $this;
     }
 
@@ -242,13 +258,13 @@ final class HtmlCleaner
      */
     public function normalizeWhitespace(): self
     {
-        $this->transform(SelectorFacade::any(), new NormalizeWhitespace(), 100);
+        $this->transform(SelectorFacade::any(), new NormalizeWhitespaceTransformer(), 100);
         return $this;
     }
 
     public function stripComments()
     {
-        $this->transform(SelectorFacade::comment(), new Remove());
+        $this->transform(SelectorFacade::comment(), new RemoveTransformer());
         return $this;
     }
 

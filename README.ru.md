@@ -1,4 +1,4 @@
-# MB HTML Cleaner
+# PHP HTML Cleaner
 
 HTML Cleaner - это мощный PHP-пакет для очистки и трансформации HTML-кода. Он предоставляет удобный fluent-интерфейс для манипулирования HTML-структурами, удаления нежелательных элементов и атрибутов, нормализации содержимого и выполнения различных преобразований HTML.
 
@@ -45,13 +45,13 @@ $result = $cleaner
 
 ```php
 use MB\Support\HtmlCleaner\Selector\SelectorFacade;
-use MB\Support\HtmlCleaner\Transformer\Replace;
+use MB\Support\HtmlCleaner\Transformer\ReplaceTransformer;
 
 // Выбор по тегу
 $result = $cleaner
     ->transform(
         SelectorFacade::tag('span'),
-        Replace::tag('b')
+        ReplaceTransformer::tag('b')
     )
     ->clean($html);
 
@@ -59,7 +59,7 @@ $result = $cleaner
 $result = $cleaner
     ->transform(
         'div.container > p',
-        Replace::tag('div')
+        ReplaceTransformer::tag('div')
     )
     ->clean($html);
 
@@ -67,7 +67,7 @@ $result = $cleaner
 $result = $cleaner
     ->transform(
         'b, strong, span.bold',
-        Replace::tag('b')
+        ReplaceTransformer::tag('b')
     )
     ->clean($html);
 
@@ -85,14 +85,14 @@ $result = $cleaner
 $result = $cleaner
     ->transform(
         'div:has(p)',
-        Replace::tag('section')
+        ReplaceTransformer::tag('section')
     )
     ->clean($html);
 
 $result = $cleaner
     ->transform(
         'span:has-text("Hello")',
-        Replace::tag('b')
+        ReplaceTransformer::tag('b')
     )
     ->clean($html);
 
@@ -100,7 +100,7 @@ $result = $cleaner
 $result = $cleaner
     ->transform(
         'div.highlight[data-type="article"]',
-        Replace::tag('article')
+        ReplaceTransformer::tag('article')
     )
     ->clean($html);
 ```
@@ -116,7 +116,7 @@ $result = $cleaner
     ->transformAnd([
         SelectorFacade::tag('span'),
         SelectorFacade::style('font-weight', 'bold')
-    ], new Replace('strong'))
+    ], new ReplaceTransformer('strong'))
     ->clean($html);
 ```
 
@@ -129,7 +129,7 @@ $result = $cleaner
     ->transformOr([
         SelectorFacade::tag('b'),
         SelectorFacade::tag('strong')
-    ], new Replace('strong'))
+    ], new ReplaceTransformer('strong'))
     ->clean($html);
 ```
 
@@ -300,7 +300,7 @@ $html = '<span style="font-weight:bold">Привет</span><p>Мир</p>';
 $result = $cleaner
     ->transform(
         SelectorFacade::style('font-weight', 'bold'),
-        Replace::tag('b'),
+        ReplaceTransformer::tag('b'),
         10
     )
     ->stripStyles('font-weight')

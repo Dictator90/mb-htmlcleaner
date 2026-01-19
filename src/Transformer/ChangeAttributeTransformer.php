@@ -4,16 +4,16 @@ namespace MB\Support\HtmlCleaner\Transformer;
 use DOMNode;
 use MB\Support\HtmlCleaner\Contracts\TransformerInterface;
 
-final class ChangeAttribute implements TransformerInterface
+class ChangeAttributeTransformer implements TransformerInterface
 {
-    public static function attr(string $attribute, string $value): self
+    public static function make(string $attribute, string $value): self
     {
         return new self($attribute, $value);
     }
 
     public function __construct(
-        private string $attribute,
-        private string $value,
+        protected string $attribute,
+        protected string $value,
     ) {}
 
     public function apply(DOMNode $node): bool

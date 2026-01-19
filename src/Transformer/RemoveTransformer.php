@@ -5,7 +5,7 @@ use DOMElement;
 use DOMNode;
 use MB\Support\HtmlCleaner\Contracts\TransformerInterface;
 
-final class Remove implements TransformerInterface
+class RemoveTransformer implements TransformerInterface
 {
     public function apply(DOMNode $node): bool
     {

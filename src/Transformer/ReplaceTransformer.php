@@ -1,16 +1,15 @@
 <?php
 namespace MB\Support\HtmlCleaner\Transformer;
 
-use DOMElement;
 use DOMNode;
 use MB\Support\HtmlCleaner\Contracts\TransformerInterface;
 
-final class Replace implements TransformerInterface
+class ReplaceTransformer implements TransformerInterface
 {
-    private array $attrs = [];
-    private bool $copyStyles = false;
-    private bool $copyClassList = false;
-    private bool $copyAttrs = false;
+    protected array $attrs = [];
+    protected bool $copyStyles = false;
+    protected bool $copyClassList = false;
+    protected bool $copyAttrs = false;
 
     public function __construct(private string|null $tag) {}
 

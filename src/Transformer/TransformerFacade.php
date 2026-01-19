@@ -15,58 +15,58 @@ class TransformerFacade
         return new BatchTransformer($transformers);
     }
 
-    public static function replace(null|string $tag = null): Replace
+    public static function replace(null|string $tag = null): ReplaceTransformer
     {
-        return new Replace($tag);
+        return new ReplaceTransformer($tag);
     }
 
-    public static function remove(): Remove
+    public static function remove(): RemoveTransformer
     {
-        return new Remove();
+        return new RemoveTransformer();
     }
 
-    public static function wrap(string $tag): Wrap
+    public static function wrap(string $tag): WrapTransformer
     {
-        return new Wrap($tag);
+        return new WrapTransformer($tag);
     }
 
-    public static function unwrap(): Unwrap
+    public static function unwrap(): UnwrapTransformer
     {
-        return new Unwrap();
+        return new UnwrapTransformer();
     }
 
-    public static function normalizeWhitespace(): NormalizeWhitespace
+    public static function normalizeWhitespace(): NormalizeWhitespaceTransformer
     {
-        return new NormalizeWhitespace();
+        return new NormalizeWhitespaceTransformer();
     }
 
-    public static function onlyText(): OnlyText
+    public static function onlyText(): OnlyTextTransformer
     {
-        return new OnlyText();
+        return new OnlyTextTransformer();
     }
 
-    public static function allowStyles(string ...$styles): AllowStyles
+    public static function allowStyles(string ...$styles): AllowStylesTransformer
     {
-        return new AllowStyles($styles);
+        return new AllowStylesTransformer($styles);
     }
 
-    public static function dropStyles(string ...$styles): StripStyles
+    public static function dropStyles(string ...$styles): StripStylesTransformer
     {
-        return new StripStyles($styles);
+        return new StripStylesTransformer($styles);
     }
 
-    public static function allowAttrs(string ...$attributes): AllowAttributes
+    public static function allowAttrs(string ...$attributes): AllowAttributesTransformer
     {
-        return new AllowAttributes($attributes ?: []);
+        return new AllowAttributesTransformer($attributes ?: []);
     }
 
-    public static function changeAttr(string $attribute, string $value): ChangeAttribute
+    public static function changeAttr(string $attribute, string $value): ChangeAttributeTransformer
     {
-        return new ChangeAttribute($attribute, $value);
+        return new ChangeAttributeTransformer($attribute, $value);
     }
 
-    public static function dropAttrs(string ...$attributes): StripAttributes
+    public static function dropAttrs(string ...$attributes): StripAttributesTransformer
     {
-        return new StripAttributes($attributes);
+        return new StripAttributesTransformer($attributes);
     }
 }

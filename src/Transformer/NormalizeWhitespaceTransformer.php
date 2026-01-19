@@ -1,11 +1,10 @@
 <?php
 namespace MB\Support\HtmlCleaner\Transformer;
 
-use DOMElement;
 use DOMNode;
 use MB\Support\HtmlCleaner\Contracts\TransformerInterface;
 
-final class NormalizeWhitespace implements TransformerInterface
+class NormalizeWhitespaceTransformer implements TransformerInterface
 {
     public function apply(DOMNode $node): bool
     {

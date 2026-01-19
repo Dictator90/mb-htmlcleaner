@@ -2,7 +2,7 @@
 
 use MB\Support\HtmlCleaner\HtmlCleaner;
 use MB\Support\HtmlCleaner\Selector\SelectorFacade;
-use MB\Support\HtmlCleaner\Transformer\Replace;
+use MB\Support\HtmlCleaner\Transformer\ReplaceTransformer;
 use MB\Support\HtmlCleaner\Transformer\TransformerFacade;
 use PHPUnit\Framework\TestCase;
 
@@ -14,7 +14,7 @@ final class HtmlCleanerTest extends TestCase
 
         $result =
             HtmlCleaner::make()
-                ->replaceTag(['span'], 'div')
+                ->replaceTag('span', 'div')
                 ->clean($html)
         ;
 
@@ -40,11 +40,24 @@ final class HtmlCleanerTest extends TestCase
 
         $result =
             HtmlCleaner::make()
-                ->wrap(['span'], 'p')
+                ->wrap('span', 'p')
                 ->clean($html)
         ;
 
         $this->assertSame('<p><span class="bold" style="color:red">Hello</span></p><p>World</p>', trim($result));
+    }
+
+    public function testIdSelect(): void
+    {
+        $html = '<span id="main">Hello</span><p>World</p>';
+
+        $result =
+            HtmlCleaner::make()
+                ->transform('span#main', TransformerFacade::changeAttr('class', 'bold'))
+                ->clean($html)
+        ;
+
+        $this->assertSame('<span id="main" class="bold">Hello</span><p>World</p>', trim($result));
     }
 
     public function testNormalizeWhitespace(): void
@@ -68,7 +81,7 @@ final class HtmlCleanerTest extends TestCase
             HtmlCleaner::make()
                 ->transform(
                     SelectorFacade::style('font-weight', 'bold'),
-                    Replace::tag('b'),
+                    ReplaceTransformer::tag('b'),
                     10
                 )
                 ->stripStyles('font-weight')
@@ -86,10 +99,10 @@ final class HtmlCleanerTest extends TestCase
             HtmlCleaner::make()
                 ->transform(
                     SelectorFacade::style('font-weight', 'bold'),
-                    Replace::tag('b'),
+                    ReplaceTransformer::tag('b'),
                     10
                 )
-                ->changeAttr(['html'], 'lang', 'ru')
+                ->changeAttr('html', 'lang', 'ru')
                 ->stripStyles('font-weight')
                 ->outputDocument()
                 ->clean($html)
@@ -146,7 +159,7 @@ final class HtmlCleanerTest extends TestCase
                             SelectorFacade::style('color', '#333333')
                         )
                     ],
-                    Replace::tag('div')->addClass('replaced')
+                    ReplaceTransformer::tag('div')->addClass('replaced')
                 )
                 ->drop('style', 'meta', 'head')
                 ->clean($html)
@@ -161,7 +174,7 @@ final class HtmlCleanerTest extends TestCase
 
         $result =
             HtmlCleaner::make()
-                ->changeAttr(['p > span'], 'class', 'replaced')
+                ->changeAttr('p > span', 'class', 'replaced')
                 ->clean($html)
         ;
 
@@ -187,7 +200,7 @@ final class HtmlCleanerTest extends TestCase
 
         $result =
             HtmlCleaner::make()
-                ->changeAttr(['span:has-text("Hello")'], 'class', 'hello')
+                ->changeAttr('span:has-text("Hello")', 'class', 'hello')
                 ->clean($html)
         ;
 
@@ -203,7 +216,7 @@ final class HtmlCleanerTest extends TestCase
 
         $result =
             HtmlCleaner::make()
-                ->changeAttr(['div[data-id].bold > span'], 'class', 'found')
+                ->changeAttr('div[data-id].bold > span', 'class', 'found')
                 ->unwrap('p > span')
                 ->onlyText('noindex')
                 ->clean($html)
@@ -240,11 +253,11 @@ final class HtmlCleanerTest extends TestCase
             HtmlCleaner::make()
                 ->transform(
                     'div.bold',
-                    TransformerFacade::batch(
+                    [
                         TransformerFacade::changeAttr('data-id', '10'),
                         TransformerFacade::wrap('article'),
                         TransformerFacade::dropAttrs('style')
-                    )
+                    ]
                 )
                 ->clean($html)
         ;
@@ -335,9 +348,9 @@ final class HtmlCleanerTest extends TestCase
                 ->stripComments()
                 ->normalizeWhitespace()
                 ->stripEmptyTag('p')
-                ->changeAttr(['a[href^=/"]'], 'target', '_blank')
+                ->changeAttr('a[href^=/"]', 'target', '_blank')
                 ->drop('iframe', 'script')
-                ->wrap(['a[rel="nofollow"]'], 'noindex')
+                ->wrap('a[rel="nofollow"]', 'noindex')
                 ->outputDocument()
                 ->clean($html)
         ;

@@ -4,10 +4,10 @@ namespace MB\Support\HtmlCleaner\Transformer;
 use DOMNode;
 use MB\Support\HtmlCleaner\Contracts\TransformerInterface;
 
-final class StripAttributes implements TransformerInterface
+class AllowAttributesTransformer implements TransformerInterface
 {
     public function __construct(
-        private array $attributes
+        protected array $attributes = []
     ) {}
 
     public function apply(DOMNode $node): bool
@@ -16,8 +16,10 @@ final class StripAttributes implements TransformerInterface
             return true;
         }
 
-        foreach ($this->attributes as $attr) {
-            $node->removeAttribute($attr);
+        foreach ($node->attributes as $attrName => $attrNode) {
+            if (!in_array($attrName, $this->attributes)) {
+                $node->removeAttribute($attrName);
+            }
         }
 
         return true;

@@ -1,13 +1,12 @@
 <?php
 namespace MB\Support\HtmlCleaner\Transformer;
 
-use DOMElement;
 use DOMNode;
 use MB\Support\HtmlCleaner\Contracts\TransformerInterface;
 
-final class Wrap implements TransformerInterface
+class WrapTransformer implements TransformerInterface
 {
-    public function __construct(private string $tag) {}
+    public function __construct(protected string $tag) {}
 
     public static function tag(string $tag): self
     {

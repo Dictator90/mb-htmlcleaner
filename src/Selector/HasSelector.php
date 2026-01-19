@@ -3,7 +3,7 @@ namespace MB\Support\HtmlCleaner\Selector;
 
 use MB\Support\HtmlCleaner\Contracts\SelectorInterface;
 
-final class HasSelector implements SelectorInterface
+class HasSelector implements SelectorInterface
 {
     public function __construct(
         protected SelectorInterface $parent,

@@ -1,8 +1,8 @@
 <?php
 namespace MB\Support\HtmlCleaner\Selector;
 
-use DOMNode;
 use DOMElement;
+use DOMNode;
 use MB\Support\HtmlCleaner\Contracts\SelectorInterface;
 
 class ClassSelector implements SelectorInterface
@@ -10,7 +10,7 @@ class ClassSelector implements SelectorInterface
     /**
      * @param array $classes
      */
-    public function __construct(private array $classes) {}
+    public function __construct(protected array $classes) {}
 
     public function matches(DOMNode $node): bool
     {

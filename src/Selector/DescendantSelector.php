@@ -3,11 +3,11 @@ namespace MB\Support\HtmlCleaner\Selector;
 
 use MB\Support\HtmlCleaner\Contracts\SelectorInterface;
 
-final class DescendantSelector implements SelectorInterface
+class DescendantSelector implements SelectorInterface
 {
     public function __construct(
-        private SelectorInterface $ancestor,
-        private SelectorInterface $target
+        protected SelectorInterface $ancestor,
+        protected SelectorInterface $target
     ) {}
 
     public function matches(\DOMNode $node): bool

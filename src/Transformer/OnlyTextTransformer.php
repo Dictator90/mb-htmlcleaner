@@ -1,12 +1,10 @@
 <?php
 namespace MB\Support\HtmlCleaner\Transformer;
 
-use DOMElement;
 use DOMNode;
-use DOMText;
 use MB\Support\HtmlCleaner\Contracts\TransformerInterface;
 
-final class OnlyText implements TransformerInterface
+class OnlyTextTransformer implements TransformerInterface
 {
     public function apply(DOMNode $node): bool
     {

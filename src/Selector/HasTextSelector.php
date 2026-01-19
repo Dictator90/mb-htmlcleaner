@@ -6,8 +6,8 @@ use MB\Support\HtmlCleaner\Contracts\SelectorInterface;
 class HasTextSelector implements SelectorInterface
 {
     public function __construct(
-        private SelectorInterface $base,
-        private string $text
+        protected SelectorInterface $base,
+        protected string $text
     ) {}
 
     public function matches(\DOMNode $node): bool

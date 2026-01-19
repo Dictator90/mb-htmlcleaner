@@ -4,7 +4,7 @@ namespace MB\Support\HtmlCleaner\Transformer;
 use DOMNode;
 use MB\Support\HtmlCleaner\Contracts\TransformerInterface;
 
-final class Unwrap implements TransformerInterface
+class UnwrapTransformer implements TransformerInterface
 {
     public function apply(DOMNode $node): bool
     {

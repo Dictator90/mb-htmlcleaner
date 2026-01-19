@@ -2,7 +2,6 @@
 namespace MB\Support\HtmlCleaner\Selector;
 
 use DOMNode;
-use MB\Support\HtmlCleaner\Selector\ConditionSelector;
 
 final class OrSelector extends ConditionSelector
 {

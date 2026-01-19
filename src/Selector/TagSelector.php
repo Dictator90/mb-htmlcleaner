@@ -1,8 +1,8 @@
 <?php
 namespace MB\Support\HtmlCleaner\Selector;
 
-use DOMNode;
 use DOMElement;
+use DOMNode;
 use MB\Support\HtmlCleaner\Contracts\SelectorInterface;
 
 class TagSelector implements SelectorInterface

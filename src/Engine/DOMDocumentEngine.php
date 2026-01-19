@@ -2,13 +2,8 @@
 namespace MB\Support\HtmlCleaner\Engine;
 
 use DOMDocument;
-use DOMElement;
 use DOMNode;
-use MB\Support\HtmlCleaner\Contracts\{
-    EngineInterface,
-    RuleInterface,
-    OutputMode
-};
+use MB\Support\HtmlCleaner\Contracts\{EngineInterface, OutputMode, RuleInterface};
 
 final class DOMDocumentEngine implements EngineInterface
 {

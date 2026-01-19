@@ -8,6 +8,7 @@ use MB\Support\HtmlCleaner\Selector\AttributeSelector;
 use MB\Support\HtmlCleaner\Selector\ChildSelector;
 use MB\Support\HtmlCleaner\Selector\ClassSelector;
 use MB\Support\HtmlCleaner\Selector\DescendantSelector;
+use MB\Support\HtmlCleaner\Selector\EmptyTagSelector;
 use MB\Support\HtmlCleaner\Selector\HasSelector;
 use MB\Support\HtmlCleaner\Selector\HasTextSelector;
 use MB\Support\HtmlCleaner\Selector\NotSelector;
@@ -40,16 +41,7 @@ final class StringParser
             return new HasSelector(self::queryParse($base ?: '*'), self::queryParse(trim($m[1])));
         }
 
-        // :empty
-        //todo:
-        /*
-        if (str_contains($selector, ':empty')) {
-            $base = trim(str_replace(':empty', '', $selector));
-            return new AndSelector([
-                self::queryParse($base ?: '*'),
-                new EmptyTagSelector()
-            ]);
-        }*/
+        //todo: div:empty()
 
         // :has-text()
         if (preg_match('/:has-text\((["\'])(.*?)\1\)/', $selector, $m)) {
@@ -86,6 +78,11 @@ final class StringParser
         preg_match_all('/\.([a-z0-9_-]+)/i', $selector, $m);
         foreach ($m[1] as $class) {
             $selectors[] = new ClassSelector([$class]);
+        }
+
+        preg_match('/#([a-z0-9_-]+)/i', $selector, $m);
+        if ($m[1]) {
+            $selectors[] = new AttributeSelector('id', AttributeSelector::OP_EQUALS, $m[1]);
         }
 
         preg_match_all(
