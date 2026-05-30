@@ -80,8 +80,7 @@ final class StringParser
             $selectors[] = new ClassSelector([$class]);
         }
 
-        preg_match('/#([a-z0-9_-]+)/i', $selector, $m);
-        if ($m[1]) {
+        if (preg_match('/#([a-z0-9_-]+)/i', $selector, $m)) {
             $selectors[] = new AttributeSelector('id', AttributeSelector::OP_EQUALS, $m[1]);
         }
 
