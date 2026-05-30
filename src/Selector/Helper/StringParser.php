@@ -71,16 +71,21 @@ final class StringParser
             return new AnySelector();
         }
 
-        if (preg_match('/^[a-z0-9]+/i', $selector, $m)) {
+        // Tag, class and id live outside attribute brackets. Scan a copy with
+        // the [...] segments stripped so values like [href$=".pdf"] are not
+        // mis-read as a ".pdf" class.
+        $outside = preg_replace('/\[[^\]]*\]/', '', $selector);
+
+        if (preg_match('/^[a-z0-9]+/i', $outside, $m)) {
             $selectors[] = new TagSelector($m[0]);
         }
 
-        preg_match_all('/\.([a-z0-9_-]+)/i', $selector, $m);
+        preg_match_all('/\.([a-z0-9_-]+)/i', $outside, $m);
         foreach ($m[1] as $class) {
             $selectors[] = new ClassSelector([$class]);
         }
 
-        if (preg_match('/#([a-z0-9_-]+)/i', $selector, $m)) {
+        if (preg_match('/#([a-z0-9_-]+)/i', $outside, $m)) {
             $selectors[] = new AttributeSelector('id', AttributeSelector::OP_EQUALS, $m[1]);
         }
 
