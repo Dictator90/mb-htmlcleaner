@@ -26,10 +26,12 @@ final class TransformerTest extends TestCase
         );
     }
 
-    public function testUnwrapCollapsesNesting(): void
+    public function testUnwrapRemovesEveryNestedMatch(): void
     {
+        // Both <font> wrappers are unwrapped: the inner element no longer
+        // escapes processing once its parent has been unwrapped.
         $this->assertSame(
-            '<font>x</font>',
+            'x',
             trim(HtmlCleaner::make()->unwrap('font')->clean('<font><font>x</font></font>'))
         );
     }

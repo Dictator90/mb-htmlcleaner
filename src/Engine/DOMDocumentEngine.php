@@ -60,16 +60,20 @@ final class DOMDocumentEngine implements EngineInterface
 
     private function walk(DOMNode $node): void
     {
-        foreach ($this->rules as $rule) {
-            if ($rule->supports($node)) {
-                if ($rule->apply($node)) {
-                    break;
-                }
-            }
-        }
-
+        // Depth-first, children before the node itself. Processing the subtree
+        // first guarantees that structural transforms which relocate or drop a
+        // node (unwrap/replace/wrap/remove) cannot make its descendants escape
+        // the rule pipeline, regardless of the order rules were declared in.
         foreach (iterator_to_array($node->childNodes) as $child) {
             $this->walk($child);
+        }
+
+        foreach ($this->rules as $rule) {
+            // A rule returning true has consumed the node: stop offering it to
+            // lower-priority rules. Returning false lets the next rule run too.
+            if ($rule->supports($node) && $rule->apply($node)) {
+                break;
+            }
         }
     }
 

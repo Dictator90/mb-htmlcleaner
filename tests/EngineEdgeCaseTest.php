@@ -124,4 +124,28 @@ final class EngineEdgeCaseTest extends TestCase
 
         $this->assertSame('<div><p>Keep me</p></div>', $result);
     }
+
+    public function testChildrenOfUnwrappedElementAreStillProcessed(): void
+    {
+        // <b> must be dropped even though its parent <div> is unwrapped: the
+        // depth-first walk processes the subtree before the structural change.
+        $this->assertSame('y', trim(HtmlCleaner::make()->unwrap('div')->drop('b')->clean('<div><b>x</b>y</div>')));
+    }
+
+    public function testRuleDeclarationOrderDoesNotChangeResult(): void
+    {
+        $a = trim(HtmlCleaner::make()->drop('b')->unwrap('div')->clean('<div><b>x</b>y</div>'));
+        $b = trim(HtmlCleaner::make()->unwrap('div')->drop('b')->clean('<div><b>x</b>y</div>'));
+
+        $this->assertSame('y', $a);
+        $this->assertSame($a, $b);
+    }
+
+    public function testChildrenOfReplacedElementAreStillProcessed(): void
+    {
+        $this->assertSame(
+            '<article><span data-k="1">x</span></article>',
+            trim(HtmlCleaner::make()->replaceTag('section', 'article')->changeAttr('span', 'data-k', '1')->clean('<section><span>x</span></section>'))
+        );
+    }
 }
