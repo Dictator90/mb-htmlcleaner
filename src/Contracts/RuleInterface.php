@@ -27,7 +27,8 @@ interface RuleInterface
      * Applies the rule's transformation to the given node.
      *
      * @param DOMNode $node The node to transform.
-     * @return bool The value is True if it is necessary to continue applying, otherwise the value is false.
+     * @return bool True if the node is consumed and the engine should stop
+     *              applying further rules to it; false to keep applying them.
      */
     public function apply(DOMNode $node): bool;
 

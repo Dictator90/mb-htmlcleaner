@@ -28,11 +28,21 @@ final class DOMDocumentEngine implements EngineInterface
         $dom->substituteEntities = false;
 
         libxml_use_internal_errors(true);
+        // Prepend an XML processing instruction so libxml detects the encoding
+        // (replacing the deprecated mb_convert_encoding(..., 'HTML-ENTITIES'))
+        // and parses top-level sibling elements correctly under NOIMPLIED.
         $dom->loadHTML(
-            mb_convert_encoding($html, 'HTML-ENTITIES', $this->encoding),
+            '<?xml encoding="' . $this->encoding . '"?>' . $html,
             LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
         );
         libxml_clear_errors();
+
+        // Drop the helper processing instruction injected above.
+        foreach (iterator_to_array($dom->childNodes) as $child) {
+            if ($child->nodeType === XML_PI_NODE) {
+                $dom->removeChild($child);
+            }
+        }
 
         $this->walk($dom);
 
@@ -50,30 +60,34 @@ final class DOMDocumentEngine implements EngineInterface
 
     private function walk(DOMNode $node): void
     {
-        foreach ($this->rules as $rule) {
-            if ($rule->supports($node)) {
-                if ($rule->apply($node)) {
-                    break;
-                }
-            }
-        }
-
+        // Depth-first, children before the node itself. Processing the subtree
+        // first guarantees that structural transforms which relocate or drop a
+        // node (unwrap/replace/wrap/remove) cannot make its descendants escape
+        // the rule pipeline, regardless of the order rules were declared in.
         foreach (iterator_to_array($node->childNodes) as $child) {
             $this->walk($child);
+        }
+
+        foreach ($this->rules as $rule) {
+            // A rule returning true has consumed the node: stop offering it to
+            // lower-priority rules. Returning false lets the next rule run too.
+            if ($rule->supports($node) && $rule->apply($node)) {
+                break;
+            }
         }
     }
 
     private function renderFragment(DOMDocument $dom): string
     {
+        // Under LIBXML_HTML_NOIMPLIED there is usually no <body>; render the
+        // document's top-level nodes directly, falling back to <body> children
+        // when a full document was supplied.
         $body = $dom->getElementsByTagName('body')->item(0);
-
-        if (!$body) {
-            return $this->innerHtml($dom);
-        }
+        $container = $body ?? $dom;
 
         $html = '';
 
-        foreach ($body->childNodes as $child) {
+        foreach ($container->childNodes as $child) {
             $html .= $dom->saveHTML($child);
         }
 
@@ -87,23 +101,16 @@ final class DOMDocumentEngine implements EngineInterface
             $doctype = $dom->implementation->createDocumentType('html');
             $dom->insertBefore($doctype, $dom->firstChild);
         }
-        $html = $dom->saveHTML();
-        $html = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, $this->encoding);
 
-        return $this->normalize($html);
+        return $this->normalize($dom->saveHTML());
     }
 
     private function normalize(string $html): string
     {
-        return str_replace(["\n", "\r"], "", $html);
-    }
+        // libxml emits non-ASCII characters as numeric entities once the source
+        // encoding is known; decode them back to literal UTF-8 for the output.
+        $html = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, $this->encoding);
 
-    private function innerHtml(DOMDocument $dom): string
-    {
-        $html = '';
-        foreach ($dom->childNodes as $child) {
-            $html .= $dom->saveHTML($child);
-        }
-        return $html;
+        return str_replace(["\n", "\r"], "", $html);
     }
 }

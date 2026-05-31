@@ -16,8 +16,15 @@ class AllowAttributesTransformer implements TransformerInterface
             return true;
         }
 
+        // Collect names first: removing while iterating the live attribute map
+        // shifts its indices and skips attributes.
+        $names = [];
         foreach ($node->attributes as $attrName => $attrNode) {
-            if (!in_array($attrName, $this->attributes)) {
+            $names[] = $attrName;
+        }
+
+        foreach ($names as $attrName) {
+            if (!in_array($attrName, $this->attributes, true)) {
                 $node->removeAttribute($attrName);
             }
         }

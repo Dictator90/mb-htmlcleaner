@@ -96,7 +96,7 @@ class ReplaceTransformer implements TransformerInterface
                     $styles[] = $k . ':' . $style;
                 }
             }
-            $new->setAttribute('class', implode(';', $styles));
+            $new->setAttribute('style', implode(';', $styles));
         }
 
         if (!empty($this->attrs['class'])) {

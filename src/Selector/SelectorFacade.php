@@ -41,9 +41,9 @@ final class SelectorFacade
         return new EmptyTagSelector($tag);
     }
 
-    public static function attr(string $name, ?string $value = null, string $operator = null): SelectorInterface
+    public static function attr(string $name, ?string $value = null, ?string $operator = null): SelectorInterface
     {
-        return new AttributeSelector($name, $value, $operator);
+        return new AttributeSelector($name, $operator, $value);
     }
 
     public static function classList(string ...$classes): SelectorInterface

@@ -1,6 +1,7 @@
 <?php
 
 use MB\Support\HtmlCleaner\HtmlCleaner;
+use MB\Support\HtmlCleaner\Selector\AttributeSelector;
 use MB\Support\HtmlCleaner\Selector\SelectorFacade;
 use MB\Support\HtmlCleaner\Transformer\ReplaceTransformer;
 use MB\Support\HtmlCleaner\Transformer\TransformerFacade;
@@ -338,6 +339,51 @@ final class HtmlCleanerTest extends TestCase
             file_get_contents(__DIR__ . '/test_files/doc-result_html'),
             trim($result)
         );
+    }
+
+    public function testUnicodeFragmentIsPreserved(): void
+    {
+        $result =
+            HtmlCleaner::make()
+                ->normalizeWhitespace()
+                ->clean('<p>Привет</p><p>世界</p>');
+
+        $this->assertSame('<p>Привет</p><p>世界</p>', trim($result));
+    }
+
+    public function testAttrSelectorFacade(): void
+    {
+        $html = '<a href="https://a">x</a><a href="mailto:b">y</a>';
+
+        $result =
+            HtmlCleaner::make()
+                ->transform(
+                    SelectorFacade::attr('href', 'mailto:b', AttributeSelector::OP_EQUALS),
+                    TransformerFacade::changeAttr('rel', 'nofollow')
+                )
+                ->clean($html);
+
+        $this->assertSame('<a href="https://a">x</a><a href="mailto:b" rel="nofollow">y</a>', trim($result));
+    }
+
+    public function testReplaceTransformerAddStyle(): void
+    {
+        $result =
+            HtmlCleaner::make()
+                ->transform('span', ReplaceTransformer::tag('b')->addStyle('color', 'red'))
+                ->clean('<span>Hi</span>');
+
+        $this->assertSame('<b style="color:red">Hi</b>', trim($result));
+    }
+
+    public function testAllowAttributes(): void
+    {
+        $result =
+            HtmlCleaner::make()
+                ->transform('a', TransformerFacade::allowAttrs('href'))
+                ->clean('<a href="x" class="c" id="i" data-x="1" title="t">Hi</a>');
+
+        $this->assertSame('<a href="x">Hi</a>', trim($result));
     }
 
     public function testLargeDoc(): void
